@@ -1,4 +1,4 @@
-import os, argparse
+import os, argparse, json
 import torch
 import time
 import trimesh
@@ -81,6 +81,10 @@ def get_args():
 
     parser.add_argument("--sampling", default=False, action="store_true")
 
+    parser.add_argument("--top_k", default=50, type=int)
+    parser.add_argument("--top_p", default=0.95, type=float)
+    parser.add_argument("--temperature", default=1.0, type=float)
+
     args = parser.parse_args()
     return args
 
@@ -130,7 +134,13 @@ if __name__ == "__main__":
     with accelerator.autocast():
         for curr_iter, batch_data_label in enumerate(dataloader):
             curr_time = time.time()
-            outputs = model(batch_data_label['pc_normal'], sampling=args.sampling)
+            outputs, gen_info = model(
+                batch_data_label['pc_normal'],
+                sampling=args.sampling,
+                top_k=args.top_k,
+                top_p=args.top_p,
+                temperature=args.temperature,
+            )
             batch_size = outputs.shape[0]
             device = outputs.device
 
@@ -158,5 +168,29 @@ if __name__ == "__main__":
                 scene_mesh.visual.face_colors = face_colors
                 scene_mesh.export(save_path)
                 print(f"{save_path} Over!!")
+
+                stats_path = os.path.join(
+                    checkpoint_dir,
+                    f'{batch_data_label["uid"][batch_id]}_gen_stats.json',
+                )
+                with open(stats_path, "w") as f:
+                    json.dump(
+                        {
+                            "schema": 1,
+                            "uid": batch_data_label["uid"][batch_id],
+                            "tokens": gen_info["tokens"],
+                            "max_tokens": gen_info["max_tokens"],
+                            "eos": gen_info["eos"],
+                            "elapsed_s": time.time() - curr_time,
+                            "faces_raw": num_faces,
+                            "sampling": args.sampling,
+                            "top_k": args.top_k,
+                            "top_p": args.top_p,
+                            "temperature": args.temperature,
+                            "seed": args.seed,
+                        },
+                        f,
+                        indent=2,
+                    )
     end_time = time.time()
     print(f"Total time: {end_time - begin_time}")

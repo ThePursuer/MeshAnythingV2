@@ -141,7 +141,7 @@ def do_inference(input_3d, sample_seed=0, do_sampling=False, do_marching_cubes=F
 
     # with accelerator.autocast():
     with accelerator.autocast():
-        outputs = model(input, do_sampling)
+        outputs, _ = model(input, do_sampling)
     print("Model inference done")
     recon_mesh = outputs[0]
 
