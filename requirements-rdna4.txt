@@ -1,0 +1,66 @@
+# Frozen from the exact package set imported by a real `main.py` run
+# (traced via sys.modules) through the borrowed venv symlink + xg/deps
+# PYTHONPATH overlay it replaces. Install with --no-deps: several pins
+# here (tokenizers, huggingface-hub) sit outside transformers==4.39.3's
+# own declared ranges but are the versions proven to import and decode
+# together on this machine. No tokenizers wheel below 0.19 ships for
+# this Python, so after install, relax the startup gate to match:
+#   transformers/dependency_versions_table.py:
+#     "tokenizers": "tokenizers>=0.14,<0.19",  ->  "tokenizers": "tokenizers>=0.14",
+# (the same fix xg/deps's copy already carries).
+PySocks==1.7.1
+PyYAML==6.0.3
+accelerate==1.13.0
+antlr4-python3-runtime==4.9.3
+attrs==26.1.0
+certifi==2026.4.22
+chardet==7.4.3
+charset-normalizer==3.4.7
+cuda-bindings==13.3.1
+cuda-pathfinder==1.6.0
+cuda-toolkit==13.0.3.0
+dill==0.4.1
+einops==0.8.2
+filelock==3.32.2
+huggingface-hub==0.25.2
+idna==3.18
+lazy-loader==0.5
+mesh2sdf==1.1.0
+mpmath==1.3.0
+networkx==3.6.1
+numpy==2.5.2
+nvidia-cublas==13.1.1.3
+nvidia-cuda-cupti==13.0.85
+nvidia-cuda-nvrtc==13.0.88
+nvidia-cuda-runtime==13.0.96
+nvidia-cudnn-cu13==9.20.0.48
+nvidia-cufft==12.0.0.61
+nvidia-cufile==1.15.1.6
+nvidia-curand==10.4.0.35
+nvidia-cusolver==12.0.4.66
+nvidia-cusparse==12.6.3.3
+nvidia-cusparselt-cu13==0.8.1
+nvidia-nccl-cu13==2.29.7
+nvidia-nvjitlink==13.3.33
+nvidia-nvshmem-cu13==3.4.5
+nvidia-nvtx==13.0.85
+omegaconf==2.3.0
+opencv-python==4.13.0.92
+packaging==26.3
+pillow==12.2.0
+protobuf==5.29.6
+regex==2026.5.9
+requests==2.34.2
+safetensors==0.8.0rc0
+scikit-image==0.26.0
+scipy==1.17.1
+sentencepiece==0.2.1
+sympy==1.14.0
+tokenizers==0.22.2
+torch==2.13.0
+tqdm==4.70.0
+transformers==4.39.3
+trimesh==5.0.0
+triton==3.7.1
+typing-extensions==4.16.0
+urllib3==2.7.0
