@@ -11,7 +11,7 @@ from safetensors.torch import load_model
 
 from mesh_to_pc import process_mesh_to_pc
 from huggingface_hub import hf_hub_download
-from MeshAnything.models.meshanything_v2 import MeshAnythingV2
+from MeshAnything.models.meshanything_v2 import MeshAnythingV2, ATTN_IMPL
 
 class Dataset:
     def __init__(self, input_type, input_list, mc=False, mc_level = 7):
@@ -95,8 +95,11 @@ if __name__ == "__main__":
     checkpoint_dir = os.path.join(args.out_dir, cur_time)
     os.makedirs(checkpoint_dir, exist_ok=True)
     kwargs = DistributedDataParallelKwargs(find_unused_parameters=True)
+    # fp16 is only safe under flash-attn, which keeps QK^T in fp32 registers. The eager
+    # path materialises the scores, and this checkpoint's layer-22 attention outliers
+    # reach ~9e4 -- past fp16's 65504 -- saturating to inf and NaN-ing the whole decode.
     accelerator = Accelerator(
-        mixed_precision="fp16",
+        mixed_precision="fp16" if ATTN_IMPL == "flash_attention_2" else "no",
         project_dir=checkpoint_dir,
         kwargs_handlers=[kwargs]
     )
