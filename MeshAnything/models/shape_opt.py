@@ -10,6 +10,7 @@ from torch import nn
 from torch.nn import CrossEntropyLoss
 from transformers.utils import replace_return_docstrings
 from transformers.modeling_outputs import BaseModelOutputWithPast
+from transformers.modeling_attn_mask_utils import _prepare_4d_causal_attention_mask
 
 class ShapeOPTConfig(OPTConfig):
     model_type = "shape_opt"
@@ -317,7 +318,17 @@ class ShapeOPTDecoder(OPTDecoder):
                 else attention_mask
             )
         else:
-            raise ValueError("Only flash_attention_2 is supported in MeshAnything")
+            # ROCm/RDNA4 has no flash-attn build, so causality has to be spelled out in a
+            # 4D mask instead of ridden along on flash's is_causal. Equivalent only while
+            # the 2D mask is all-ones (batch 1, no padding) -- which is how MAv2 generates.
+            attention_mask = (
+                torch.ones(batch_size, mask_seq_length, device=inputs_embeds.device)
+                if attention_mask is None
+                else attention_mask
+            )
+            causal_attention_mask = _prepare_4d_causal_attention_mask(
+                attention_mask, (batch_size, seq_length), inputs_embeds, past_key_values_length
+            )
 
         pos_embeds = self.embed_positions(attention_mask, past_key_values_length)
 

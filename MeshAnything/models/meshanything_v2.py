@@ -1,6 +1,11 @@
+import os
+
 import torch
 from torch import nn
 from transformers import AutoModelForCausalLM
+
+# Upstream hard-wires flash_attention_2, which has no ROCm/RDNA4 build.
+ATTN_IMPL = os.environ.get("MESHANYTHING_ATTN", "eager")
 from MeshAnything.miche.encode import load_model
 from MeshAnything.models.shape_opt import ShapeOPTConfig
 from einops import rearrange
@@ -29,7 +34,7 @@ class MeshAnythingV2(nn.Module, PyTorchModelHubMixin,
             n_positions=self.max_length,
             max_position_embeddings=self.max_length,
             vocab_size=self.n_discrete_size + 4,
-            _attn_implementation="flash_attention_2"
+            _attn_implementation=ATTN_IMPL
         )
 
         self.bos_token_id = 0
@@ -39,17 +44,16 @@ class MeshAnythingV2(nn.Module, PyTorchModelHubMixin,
         self.config.bos_token_id = self.bos_token_id
         self.config.eos_token_id = self.eos_token_id
         self.config.pad_token_id = self.pad_token_id
-        self.config._attn_implementation="flash_attention_2"
+        self.config._attn_implementation=ATTN_IMPL
         self.config.n_discrete_size = self.n_discrete_size
         self.config.face_per_token = self.face_per_token
         self.config.cond_length = self.cond_length
 
         if self.config.word_embed_proj_dim != self.config.hidden_size:
             self.config.word_embed_proj_dim = self.config.hidden_size
-        self.transformer = AutoModelForCausalLM.from_config(
-            config=self.config, use_flash_attention_2 = True
-        )
-        self.transformer.to_bettertransformer()
+        self.transformer = AutoModelForCausalLM.from_config(config=self.config)
+        if ATTN_IMPL == "flash_attention_2":
+            self.transformer.to_bettertransformer()
 
         self.cond_head_proj = nn.Linear(self.cond_dim, self.config.word_embed_proj_dim)
         self.cond_proj = nn.Linear(self.cond_dim * 2, self.config.word_embed_proj_dim)
